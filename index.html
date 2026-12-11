@@ -1,0 +1,406 @@
+
+<!DOCTYPE html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#25234a">
+<title>ADMIN APPLICATIONS</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+:root {
+  --fond:#f3f4f8;
+  --blanc:#ffffff;
+  --texte:#24243a;
+  --violet:#5146a5;
+  --violet-clair:#eeecff;
+  --vert:#168653;
+  --rouge:#c43d4d;
+  --bordure:#e3e4ed;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--fond);
+  color:var(--texte);
+  font-family:Arial,sans-serif;
+}
+header {
+  background:#25234a;
+  color:white;
+  padding:20px;
+}
+header h1 {
+  margin:0;
+  font-size:21px;
+}
+header p {
+  margin:6px 0 0;
+  font-size:13px;
+  opacity:.8;
+}
+main {
+  width:100%;
+  max-width:900px;
+  margin:auto;
+  padding:18px;
+}
+.card {
+  background:white;
+  border:1px solid var(--bordure);
+  border-radius:14px;
+  padding:18px;
+  margin-bottom:15px;
+}
+h2 {font-size:19px;margin:0 0 15px}
+label {
+  display:block;
+  font-size:13px;
+  font-weight:bold;
+  margin:12px 0 6px;
+}
+input {
+  width:100%;
+  padding:13px;
+  border:1px solid var(--bordure);
+  border-radius:9px;
+  font-size:15px;
+}
+button {
+  border:0;
+  border-radius:9px;
+  padding:12px 15px;
+  font-size:14px;
+  font-weight:bold;
+  cursor:pointer;
+}
+button:disabled {opacity:.5;cursor:not-allowed}
+.principal {
+  width:100%;
+  background:var(--violet);
+  color:white;
+  margin-top:15px;
+}
+.secondaire {
+  background:var(--violet-clair);
+  color:var(--violet);
+}
+.danger {
+  background:#fff0f1;
+  color:var(--rouge);
+}
+.grille {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.module {
+  background:white;
+  border:1px solid var(--bordure);
+  border-radius:13px;
+  padding:18px 12px;
+  text-align:left;
+  min-height:100px;
+}
+.module strong {
+  display:block;
+  font-size:15px;
+  margin-bottom:7px;
+}
+.module span {
+  color:#77778b;
+  font-size:12px;
+  font-weight:normal;
+}
+.module:active {background:var(--violet-clair)}
+#dashboard,#zoneRubrique {display:none}
+.message {
+  font-size:13px;
+  margin-top:12px;
+  line-height:1.5;
+}
+.succes {color:var(--vert)}
+.erreur {color:var(--rouge)}
+.info {color:#666}
+.barre {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:15px;
+}
+.barre h2 {margin:0}
+table {
+  border-collapse:collapse;
+  width:100%;
+  font-size:13px;
+}
+th,td {
+  padding:11px 9px;
+  border-bottom:1px solid var(--bordure);
+  text-align:left;
+}
+th {background:#f6f5fb}
+.masque {display:none!important}
+@media(max-width:420px) {
+  main {padding:12px}
+  .grille {gap:9px}
+  .module {padding:14px 10px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>ADMIN APPLICATIONS</h1>
+  <p>Centre de gestion des applications</p>
+</header>
+
+<main>
+
+<!-- CONNEXION -->
+<section id="connexion" class="card">
+  <h2>Connexion administrateur</h2>
+
+  <label for="email">Adresse e-mail</label>
+  <input id="email" type="email" autocomplete="username"
+         placeholder="Ton adresse e-mail">
+
+  <label for="motdepasse">Mot de passe</label>
+  <input id="motdepasse" type="password"
+         autocomplete="current-password"
+         placeholder="Mot de passe">
+
+  <button class="principal" id="boutonConnexion"
+          type="button" onclick="connecter()">
+    Se connecter
+  </button>
+
+  <p id="messageConnexion" class="message info">
+    Accès réservé aux administrateurs.
+  </p>
+</section>
+
+<!-- TABLEAU DE BORD -->
+<section id="dashboard">
+  <div class="card">
+    <div class="barre">
+      <div>
+        <h2>Tableau de bord</h2>
+        <p id="emailConnecte" class="message info"></p>
+      </div>
+      <button class="danger" onclick="deconnexion()">
+        Quitter
+      </button>
+    </div>
+
+    <div class="grille">
+      <button class="module" onclick="ouvrirRubrique('utilisateurs')">
+        <strong>👥 Utilisateurs</strong>
+        <span>Gestion des comptes</span>
+      </button>
+
+      <button class="module" onclick="ouvrirRubrique('autorisations')">
+        <strong>🔐 Autorisations</strong>
+        <span>Gestion des accès</span>
+      </button>
+
+      <button class="module" onclick="ouvrirRubrique('applications')">
+        <strong>📱 Applications</strong>
+        <span>Gestion des applications</span>
+      </button>
+
+      <button class="module" onclick="ouvrirRubrique('statistiques')">
+        <strong>📊 Statistiques</strong>
+        <span>Suivi des utilisations</span>
+      </button>
+
+      <button class="module" onclick="ouvrirRubrique('demandes')">
+        <strong>📨 Demandes</strong>
+        <span>Demandes d'accès</span>
+      </button>
+
+      <button class="module" onclick="ouvrirRubrique('notifications')">
+        <strong>🔔 Notifications</strong>
+        <span>E-mail et Telegram</span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- RUBRIQUES -->
+<section id="zoneRubrique">
+  <div class="card">
+    <div class="barre">
+      <h2 id="titreRubrique">Administration</h2>
+      <button class="secondaire" onclick="retourDashboard()">
+        Retour
+      </button>
+    </div>
+    <div id="contenuRubrique"></div>
+  </div>
+</section>
+
+</main>
+
+<script>
+/* CONFIGURATION SUPABASE APP AUTRE */
+const SUPABASE_URL =
+  "https://owtqtwktvrkblvzzpezz.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_zxwuWmbs7I7oJTfVnV2v2w_qvAe8bWU";
+
+const supabaseAdmin = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+/* ELEMENTS */
+const $ = id => document.getElementById(id);
+
+let sessionAdmin = null;
+
+/* AFFICHAGE */
+function afficherConnexion(message) {
+  $("connexion").style.display = "block";
+  $("dashboard").style.display = "none";
+  $("zoneRubrique").style.display = "none";
+  $("messageConnexion").textContent = message || "";
+}
+
+/* VERIFICATION ADMINISTRATEUR */
+async function verifierAdmin(session) {
+  if (!session || !session.user) return false;
+
+  const {data,error} = await supabaseAdmin
+    .from("app_utilisateurs")
+    .select("super_admin")
+    .eq("user_id",session.user.id)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  return data && data.super_admin === true;
+}
+
+/* CONNEXION */
+async function connecter() {
+  const email = $("email").value.trim();
+  const password = $("motdepasse").value;
+
+  if (!email || !password) {
+    $("messageConnexion").textContent =
+      "Renseigne ton adresse e-mail et ton mot de passe.";
+    $("messageConnexion").className = "message erreur";
+    return;
+  }
+
+  $("boutonConnexion").disabled = true;
+  $("messageConnexion").textContent = "Connexion en cours…";
+  $("messageConnexion").className = "message info";
+
+  try {
+    const {data,error} = await supabaseAdmin.auth.signInWithPassword({
+      email,
+      password
+    });
+
+    if (error) throw error;
+
+    sessionAdmin = data.session;
+
+    const autorise = await verifierAdmin(sessionAdmin);
+
+    if (!autorise) {
+      await supabaseAdmin.auth.signOut();
+      sessionAdmin = null;
+      throw new Error("Accès refusé : compte non administrateur.");
+    }
+
+    $("connexion").style.display = "none";
+    $("dashboard").style.display = "block";
+    $("zoneRubrique").style.display = "none";
+    $("emailConnecte").textContent = email;
+
+  } catch(error) {
+    $("messageConnexion").textContent = error.message;
+    $("messageConnexion").className = "message erreur";
+  } finally {
+    $("boutonConnexion").disabled = false;
+  }
+}
+
+/* NAVIGATION */
+function ouvrirRubrique(rubrique) {
+  const titres = {
+    utilisateurs:"Gestion des utilisateurs",
+    autorisations:"Gestion des autorisations",
+    applications:"Gestion des applications",
+    statistiques:"Statistiques",
+    demandes:"Demandes d'accès",
+    notifications:"Notifications"
+  };
+
+  $("dashboard").style.display = "none";
+  $("zoneRubrique").style.display = "block";
+  $("titreRubrique").textContent = titres[rubrique] || "Administration";
+
+  $("contenuRubrique").innerHTML = `
+    <p>Rubrique ${titres[rubrique]}.</p>
+    <p class="message info">
+      Le module sera construit progressivement.
+    </p>
+  `;
+}
+
+function retourDashboard() {
+  $("zoneRubrique").style.display = "none";
+  $("dashboard").style.display = "block";
+}
+
+/* DECONNEXION */
+async function deconnexion() {
+  await supabaseAdmin.auth.signOut();
+  sessionAdmin = null;
+  $("motdepasse").value = "";
+  afficherConnexion("Tu es déconnecté.");
+}
+
+/* REPRISE DE SESSION */
+async function initialiser() {
+  const {data,error} = await supabaseAdmin.auth.getSession();
+
+  if (error || !data.session) {
+    afficherConnexion("Accès réservé aux administrateurs.");
+    return;
+  }
+
+  try {
+    const autorise = await verifierAdmin(data.session);
+
+    if (!autorise) {
+      await supabaseAdmin.auth.signOut();
+      afficherConnexion("Accès administrateur refusé.");
+      return;
+    }
+
+    sessionAdmin = data.session;
+    $("connexion").style.display = "none";
+    $("dashboard").style.display = "block";
+    $("emailConnecte").textContent = data.session.user.email;
+
+  } catch(error) {
+    await supabaseAdmin.auth.signOut();
+    afficherConnexion("Erreur de vérification : " + error.message);
+  }
+}
+
+initialiser();
+</script>
+
+</body>
+</html>

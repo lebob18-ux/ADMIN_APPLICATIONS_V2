@@ -337,27 +337,140 @@ async function connecter() {
 }
 
 /* NAVIGATION */
+
 function ouvrirRubrique(rubrique) {
   const titres = {
-    utilisateurs:"Gestion des utilisateurs",
-    autorisations:"Gestion des autorisations",
-    applications:"Gestion des applications",
-    statistiques:"Statistiques",
-    demandes:"Demandes d'accès",
-    notifications:"Notifications"
+    utilisateurs: "Gestion des utilisateurs",
+    autorisations: "Gestion des autorisations",
+    applications: "Gestion des applications",
+    statistiques: "Statistiques",
+    demandes: "Demandes d'accès",
+    notifications: "Notifications"
   };
 
   $("dashboard").style.display = "none";
   $("zoneRubrique").style.display = "block";
   $("titreRubrique").textContent = titres[rubrique] || "Administration";
 
-  $("contenuRubrique").innerHTML = `
-    <p>Rubrique ${titres[rubrique]}.</p>
-    <p class="message info">
-      Le module sera construit progressivement.
-    </p>
-  `;
+  const contenu = $("contenuRubrique");
+
+  if (rubrique === "utilisateurs") {
+    contenu.innerHTML = `
+      <p>Comptes enregistrés dans Supabase APP AUTRE.</p>
+
+      <button class="principal" type="button"
+        onclick="chargerUtilisateurs()">
+        Actualiser les utilisateurs
+      </button>
+
+      <p id="messageUtilisateurs" class="message info"></p>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>E-mail</th>
+              <th>Nom</th>
+              <th>Prénom</th>
+              <th>Super-admin</th>
+            </tr>
+          </thead>
+          <tbody id="listeUtilisateurs"></tbody>
+        </table>
+      </div>
+    `;
+    chargerUtilisateurs();
+
+  } else {
+    contenu.innerHTML = `
+      <p>Module : ${titres[rubrique] || "Administration"}</p>
+      <p class="message info">
+        Cette rubrique sera construite progressivement.
+      </p>
+    `;
+  }
 }
+
+async function chargerUtilisateurs() {
+  const liste = $("listeUtilisateurs");
+  const message = $("messageUtilisateurs");
+
+  if (!liste || !message) return;
+
+  liste.innerHTML = "";
+  message.textContent = "Chargement des utilisateurs…";
+  message.className = "message info";
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseAdmin.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      throw new Error("Session absente. Reconnecte-toi.");
+    }
+
+    const { data: profil, error: profilError } =
+      await supabaseAdmin
+        .from("app_utilisateurs")
+        .select("super_admin")
+        .eq("user_id", sessionData.session.user.id)
+        .maybeSingle();
+
+    if (profilError) throw profilError;
+
+    if (!profil || profil.super_admin !== true) {
+      throw new Error("Accès administrateur refusé.");
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("app_utilisateurs")
+      .select("user_id,email,nom,prenom,super_admin,created_at")
+      .order("email");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      message.textContent = "Aucun utilisateur trouvé.";
+      return;
+    }
+
+    liste.innerHTML = data.map(utilisateur => `
+      <tr>
+        <td>${echapperHTML(utilisateur.email || "")}</td>
+        <td>${echapperHTML(utilisateur.nom || "")}</td>
+        <td>${echapperHTML(utilisateur.prenom || "")}</td>
+        <td>
+          ${utilisateur.super_admin
+            ? '<strong style="color:#168653">Oui</strong>'
+            : "Non"}
+        </td>
+      </tr>
+    `).join("");
+
+    message.textContent = data.length +
+      " utilisateur(s) trouvé(s).";
+
+    message.className = "message succes";
+
+  } catch (error) {
+    message.textContent = "Erreur : " + error.message;
+    message.className = "message erreur";
+  }
+}
+
+/* Protection contre l'insertion de HTML */
+function echapperHTML(valeur) {
+  return String(valeur ?? "").replace(/[&<>"']/g, caractere => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[caractere]);
+}
+
 
 function retourDashboard() {
   $("zoneRubrique").style.display = "none";

@@ -338,6 +338,7 @@ async function connecter() {
 
 /* NAVIGATION */
 
+
 function ouvrirRubrique(rubrique) {
   const titres = {
     utilisateurs: "Gestion des utilisateurs",
@@ -357,14 +358,10 @@ function ouvrirRubrique(rubrique) {
   if (rubrique === "utilisateurs") {
     contenu.innerHTML = `
       <p>Comptes enregistrés dans Supabase APP AUTRE.</p>
-
-      <button class="principal" type="button"
-        onclick="chargerUtilisateurs()">
+      <button class="principal" onclick="chargerUtilisateurs()">
         Actualiser les utilisateurs
       </button>
-
       <p id="messageUtilisateurs" class="message info"></p>
-
       <div style="overflow-x:auto">
         <table>
           <thead>
@@ -381,6 +378,32 @@ function ouvrirRubrique(rubrique) {
     `;
     chargerUtilisateurs();
 
+  } else if (rubrique === "autorisations") {
+    contenu.innerHTML = `
+      <p>Gestion des droits d'accès aux applications.</p>
+
+      <button class="principal" onclick="chargerAutorisations()">
+        Actualiser les autorisations
+      </button>
+
+      <p id="messageAutorisations" class="message info"></p>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Utilisateur</th>
+              <th>Application</th>
+              <th>Accès</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="listeAutorisations"></tbody>
+        </table>
+      </div>
+    `;
+    chargerAutorisations();
+
   } else {
     contenu.innerHTML = `
       <p>Module : ${titres[rubrique] || "Administration"}</p>
@@ -390,6 +413,7 @@ function ouvrirRubrique(rubrique) {
     `;
   }
 }
+
 
 async function chargerUtilisateurs() {
   const liste = $("listeUtilisateurs");
@@ -457,6 +481,165 @@ async function chargerUtilisateurs() {
   } catch (error) {
     message.textContent = "Erreur : " + error.message;
     message.className = "message erreur";
+  }
+}
+
+async function chargerAutorisations() {
+  const liste = $("listeAutorisations");
+  const message = $("messageAutorisations");
+
+  if (!liste || !message) return;
+
+  liste.innerHTML = "";
+  message.textContent = "Chargement des autorisations…";
+  message.className = "message info";
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseAdmin.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      throw new Error("Session absente. Reconnecte-toi.");
+    }
+
+    const { data: profil, error: profilError } =
+      await supabaseAdmin
+        .from("app_utilisateurs")
+        .select("super_admin")
+        .eq("user_id", sessionData.session.user.id)
+        .maybeSingle();
+
+    if (profilError) throw profilError;
+
+    if (!profil || profil.super_admin !== true) {
+      throw new Error("Accès administrateur refusé.");
+    }
+
+    const { data: autorisations, error } = await supabaseAdmin
+      .from("app_autorisations")
+      .select("user_id,application,actif,created_at")
+      .order("application");
+
+    if (error) throw error;
+
+    const { data: utilisateurs, error: erreurUtilisateurs } =
+      await supabaseAdmin
+        .from("app_utilisateurs")
+        .select("user_id,email");
+
+    if (erreurUtilisateurs) throw erreurUtilisateurs;
+
+    const emails = {};
+
+    utilisateurs.forEach(utilisateur => {
+      emails[utilisateur.user_id] = utilisateur.email;
+    });
+
+    if (!autorisations || autorisations.length === 0) {
+      message.textContent = "Aucune autorisation enregistrée.";
+      return;
+    }
+
+    window.autorisationsAdmin = autorisations;
+
+    liste.innerHTML = autorisations.map((droit, index) => `
+      <tr>
+        <td>${echapperHTML(
+          emails[droit.user_id] || "Utilisateur introuvable"
+        )}</td>
+
+        <td>${echapperHTML(droit.application || "")}</td>
+
+        <td>
+          <strong style="color:${droit.actif ? "#168653" : "#c43d4d"}">
+            ${droit.actif ? "Actif" : "Inactif"}
+          </strong>
+        </td>
+
+        <td>
+          <button type="button"
+            class="${droit.actif ? "danger" : "secondaire"}"
+            onclick="modifierAutorisationDepuisListe(${index})">
+            ${droit.actif ? "Désactiver" : "Activer"}
+          </button>
+        </td>
+      </tr>
+    `).join("");
+
+    message.textContent =
+      autorisations.length + " autorisation(s) trouvée(s).";
+    message.className = "message succes";
+
+  } catch (error) {
+    message.textContent = "Erreur : " + error.message;
+    message.className = "message erreur";
+  }
+}
+
+async function modifierAutorisationDepuisListe(index) {
+  const droit = window.autorisationsAdmin?.[index];
+
+  if (!droit) {
+    alert("Autorisation introuvable.");
+    return;
+  }
+
+  const nouvelEtat = droit.actif !== true;
+
+  const confirmation = confirm(
+    "Confirmer la " +
+    (nouvelEtat ? "activation" : "désactivation") +
+    " de l'accès à " + droit.application + " ?"
+  );
+
+  if (!confirmation) return;
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseAdmin.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      throw new Error("Session absente.");
+    }
+
+    const { data: profil, error: profilError } =
+      await supabaseAdmin
+        .from("app_utilisateurs")
+        .select("super_admin")
+        .eq("user_id", sessionData.session.user.id)
+        .maybeSingle();
+
+    if (profilError) throw profilError;
+
+    if (!profil || profil.super_admin !== true) {
+      throw new Error("Accès administrateur refusé.");
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("app_autorisations")
+      .update({ actif: nouvelEtat })
+      .eq("user_id", droit.user_id)
+      .eq("application", droit.application)
+      .select("user_id,application,actif");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      throw new Error(
+        "Aucune ligne modifiée. Vérifie les droits RLS et la ligne concernée."
+      );
+    }
+
+    alert("Accès " + (nouvelEtat ? "activé" : "désactivé") + ".");
+
+    await chargerAutorisations();
+
+  } catch (error) {
+    alert("Erreur de modification : " + error.message);
   }
 }
 

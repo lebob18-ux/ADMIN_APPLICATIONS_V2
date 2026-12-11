@@ -111,29 +111,41 @@
     return resultat;
   }
 
-  async function demanderAcces(message = "") {
-    if (!client) throw new Error("Moteur non initialisé.");
 
-    const { data } = await client.auth.getSession();
-    const session = data.session;
-
-    if (!session) {
-      throw new Error("Connecte-toi avant de demander un accès.");
-    }
-
-    const { error } = await client
-      .from("app_demandes_acces")
-      .insert({
-        user_id: session.user.id,
-        email: session.user.email,
-        application: CONFIG.application,
-        message
-      });
-
-    if (error) throw error;
-
-    return true;
+async function demanderAcces(message = "") {
+  if (!client) {
+    throw new Error("Moteur non initialisé.");
   }
+
+  const resultat = await verifierAcces();
+
+  if (!resultat.connecte) {
+    throw new Error("Connecte-toi avant de demander un accès.");
+  }
+
+  if (resultat.autorise) {
+    throw new Error("Tu possèdes déjà un accès à cette application.");
+  }
+
+  const { data, error } = await client.functions.invoke(
+    "admin-demande-acces",
+    {
+      body: {
+        application: CONFIG.application,
+        message: String(message || "").trim()
+      }
+    }
+  );
+
+  if (error) throw error;
+
+  if (!data || !data.success) {
+    throw new Error(data?.error || "Impossible d'enregistrer la demande.");
+  }
+
+  return data;
+}
+
 
   async function deconnecter() {
     utilisateur = null;

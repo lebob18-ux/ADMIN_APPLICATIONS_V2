@@ -424,10 +424,39 @@ function ouvrirRubrique(rubrique) {
         <tbody id="listeApplications"></tbody>
       </table>
     </div>`;
+
   chargerApplications();
+
+  } else if (rubrique === "demandes") {
+    contenu.innerHTML = `
+      <p>Gestion des demandes d'accès aux applications.</p>
+
+      <button class="principal" onclick="chargerDemandes()">
+        Actualiser les demandes
+      </button>
+
+      <p id="messageDemandes" class="message info"></p>
+
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>E-mail</th>
+              <th>Application</th>
+              <th>Message</th>
+              <th>Date</th>
+              <th>Statut</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="listeDemandes"></tbody>
+        </table>
+      </div>
+    `;
+    chargerDemandes();
+  }
 }
 
-}
 
 
 async function chargerUtilisateurs() {

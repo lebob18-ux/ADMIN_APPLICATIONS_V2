@@ -5,6 +5,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#25234a">
+  <link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>ADMIN APPLICATIONS</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -400,6 +402,15 @@ async function initialiser() {
 }
 
 initialiser();
+
+/* ENREGISTREMENT DU SERVICE WORKER */
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js")
+      .then(() => console.log("Application installable prête"))
+      .catch(error => console.error("Erreur PWA :", error));
+  });
+}
 </script>
 
 </body>

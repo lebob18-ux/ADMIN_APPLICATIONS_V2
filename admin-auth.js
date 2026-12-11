@@ -91,25 +91,27 @@
     };
   }
 
-  async function connecter(email, motDePasse) {
-    if (!client) throw new Error("Moteur non initialisé.");
 
-    const { data, error } = await client.auth.signInWithPassword({
-      email,
-      password: motDePasse
-    });
-
-    if (error) throw error;
-
-    const resultat = await verifierAcces();
-
-    if (!resultat.autorise) {
-      await deconnecter();
-      throw new Error("Tu n'es pas autorisé à accéder à cette application.");
-    }
-
-    return resultat;
+async function connecter(email, motDePasse) {
+  if (!client) {
+    throw new Error("Moteur non initialisé.");
   }
+
+  const { error } = await client.auth.signInWithPassword({
+    email,
+    password: motDePasse
+  });
+
+  if (error) throw error;
+
+  const resultat = await verifierAcces();
+
+  // On conserve la session même si l'accès à l'application
+  // n'est pas encore autorisé : l'utilisateur pourra demander un accès.
+
+  return resultat;
+}
+
 
 
 async function demanderAcces(message = "") {
@@ -160,19 +162,67 @@ async function demanderAcces(message = "") {
     return client;
   }
 
+  
+function surveillerSession(callback) {
+  if (!client) {
+    throw new Error("Moteur non initialisé.");
+  }
+
+  return client.auth.onAuthStateChange(async (event, session) => {
+    if (typeof callback === "function") {
+      callback({
+        evenement: event,
+        session: session,
+        connecte: !!session
+      });
+    }
+  });
+}
   function obtenirUtilisateur() {
     return utilisateur;
   }
 
-  window.AdminAuth = {
-    initialiser,
-    verifierAcces,
-    connecter,
-    demanderAcces,
-    deconnecter,
-    obtenirClient,
-    obtenirUtilisateur,
-    version: "1.0"
-  };
+function estSuperAdmin() {
+  return utilisateur?.super_admin === true;
+}
+
+
+window.AdminAuth = {
+  initialiser,
+  verifierAcces,
+  connecter,
+  demanderAcces,
+  deconnecter,
+  protegerApplication,
+  surveillerSession,
+  obtenirClient,
+  obtenirUtilisateur,
+  estSuperAdmin,
+  version: "1.0"
+};
+
+async function protegerApplication(options = {}) {
+  const resultat = await verifierAcces();
+
+  if (!resultat.connecte) {
+    if (typeof options.surConnexionRequise === "function") {
+      options.surConnexionRequise();
+    }
+    return false;
+  }
+
+  if (!resultat.autorise) {
+    if (typeof options.surAccesRefuse === "function") {
+      options.surAccesRefuse(resultat);
+    }
+    return false;
+  }
+
+  if (typeof options.surAccesAutorise === "function") {
+    options.surAccesAutorise(resultat);
+  }
+
+  return true;
+}
 
 })();

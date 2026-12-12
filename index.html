@@ -158,7 +158,7 @@ th {background:#f6f5fb}
 
 <header>
   <h1>ADMIN APPLICATIONS</h1>
-  <p>Centre de gestion des applications</p>
+  <p>Centre de gestion des applications - TEST v3</p>
 </header>
 
 <main>
@@ -220,10 +220,21 @@ th {background:#f6f5fb}
         <span>Suivi des utilisations</span>
       </button>
 
-      <button class="module" onclick="ouvrirRubrique('demandes')">
-        <strong>📨 Demandes</strong>
-        <span>Demandes d'accès</span>
-      </button>
+<button class="module" onclick="ouvrirRubrique('demandes')">
+  <strong>
+    📨 Demandes
+    <span id="compteur-demandes" style="
+      display:none;
+      background:#dc2626;
+      color:white;
+      border-radius:20px;
+      padding:2px 8px;
+      font-size:12px;
+      margin-left:6px;
+    ">0</span>
+  </strong>
+  <span>Demandes d'accès</span>
+</button>
 
       <button class="module" onclick="ouvrirRubrique('notifications')">
         <strong>🔔 Notifications</strong>
@@ -327,7 +338,7 @@ async function connecter() {
     $("dashboard").style.display = "block";
     $("zoneRubrique").style.display = "none";
     $("emailConnecte").textContent = email;
-
+    chargerCompteurDemandes();
   } catch(error) {
     $("messageConnexion").textContent = error.message;
     $("messageConnexion").className = "message erreur";
@@ -337,6 +348,7 @@ async function connecter() {
 }
 
 /* NAVIGATION */
+
 
 
 function ouvrirRubrique(rubrique) {
@@ -381,13 +393,10 @@ function ouvrirRubrique(rubrique) {
   } else if (rubrique === "autorisations") {
     contenu.innerHTML = `
       <p>Gestion des droits d'accès aux applications.</p>
-
       <button class="principal" onclick="chargerAutorisations()">
         Actualiser les autorisations
       </button>
-
       <p id="messageAutorisations" class="message info"></p>
-
       <div style="overflow-x:auto">
         <table>
           <thead>
@@ -405,58 +414,131 @@ function ouvrirRubrique(rubrique) {
     chargerAutorisations();
 
   } else if (rubrique === "applications") {
-  contenu.innerHTML = `
-    <p>Applications présentes dans les autorisations.</p>
-    <button class="principal" type="button"
-      onclick="chargerApplications()">
-      Actualiser les applications
-    </button>
-    <p id="messageApplications" class="message info"></p>
-    <div style="overflow-x:auto">
-      <table>
-        <thead>
-          <tr>
-            <th>Application</th>
-            <th>Utilisateurs</th>
-            <th>Accès actifs</th>
-          </tr>
-        </thead>
-        <tbody id="listeApplications"></tbody>
-      </table>
-    </div>`;
-
-  chargerApplications();
-
-  } else if (rubrique === "demandes") {
     contenu.innerHTML = `
-      <p>Gestion des demandes d'accès aux applications.</p>
-
-      <button class="principal" onclick="chargerDemandes()">
-        Actualiser les demandes
+      <p>Liste des applications enregistrées dans les autorisations.</p>
+      <button class="principal" onclick="chargerApplications()">
+        Actualiser les applications
       </button>
-
-      <p id="messageDemandes" class="message info"></p>
-
+      <p id="messageApplications" class="message info"></p>
       <div style="overflow-x:auto">
         <table>
           <thead>
             <tr>
-              <th>E-mail</th>
               <th>Application</th>
-              <th>Message</th>
-              <th>Date</th>
-              <th>Statut</th>
-              <th>Actions</th>
+              <th>Accès actifs</th>
+              <th>Accès inactifs</th>
+              <th>Total</th>
             </tr>
           </thead>
-          <tbody id="listeDemandes"></tbody>
+          <tbody id="listeApplications"></tbody>
         </table>
       </div>
     `;
-    chargerDemandes();
+    chargerApplications();
+
+  } else if (rubrique === "statistiques") {
+    contenu.innerHTML = `
+      <p>Vue générale des autorisations.</p>
+      <button class="principal" onclick="chargerStatistiques()">
+        Actualiser les statistiques
+      </button>
+      <p id="messageStatistiques" class="message info"></p>
+
+      <div class="grille">
+        <div class="module">
+          <h3>Applications</h3>
+          <p id="statApplications">0</p>
+        </div>
+        <div class="module">
+          <h3>Utilisateurs</h3>
+          <p id="statUtilisateurs">0</p>
+        </div>
+        <div class="module">
+          <h3>Accès actifs</h3>
+          <p id="statActifs">0</p>
+        </div>
+        <div class="module">
+          <h3>Accès inactifs</h3>
+          <p id="statInactifs">0</p>
+        </div>
+      </div>
+
+      <h3>Détail par application</h3>
+      <div style="overflow-x:auto">
+        <table>
+          <thead>
+            <tr>
+              <th>Application</th>
+              <th>Actifs</th>
+              <th>Inactifs</th>
+            </tr>
+          </thead>
+          <tbody id="detailStatistiques"></tbody>
+        </table>
+      </div>
+    `;
+    chargerStatistiques();
+
+ 
+} else if (rubrique === "demandes") {
+  contenu.innerHTML = `
+    <p>Gestion des demandes d'accès aux applications.</p>
+
+    <button class="principal" onclick="chargerDemandes()">
+      Actualiser les demandes
+    </button>
+
+    <p id="messageDemandes" class="message info"></p>
+
+    <div style="overflow-x:auto">
+      <table>
+        <thead>
+          <tr>
+            <th>E-mail</th>
+            <th>Application</th>
+            <th>Message</th>
+            <th>Date</th>
+            <th>Statut</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="listeDemandes"></tbody>
+      </table>
+    </div>
+  `;
+  chargerDemandes();
+
+
+} else if (rubrique === "notifications") {
+    contenu.innerHTML = `
+      <h3>Notifications Telegram</h3>
+
+      <p class="message info">
+        Envoi de notifications vers le bot RemarquesSNCF_BOT.
+      </p>
+
+      <label for="messageTelegram">Message à envoyer</label>
+
+      <textarea
+        id="messageTelegram"
+        rows="5"
+        style="width:100%;margin:10px 0;padding:12px"
+        placeholder="Écris ton message ici..."
+      ></textarea>
+
+      <button class="principal" onclick="testerTelegram()">
+        Envoyer un message de test
+      </button>
+
+      <p id="messageTelegramStatut" class="message info"></p>
+    `;
+
+  } else {
+    contenu.innerHTML = `
+      <p class="message erreur">Rubrique inconnue.</p>
+    `;
   }
 }
-
 
 
 async function chargerUtilisateurs() {
@@ -625,6 +707,7 @@ async function chargerAutorisations() {
 async function chargerApplications() {
   const liste = $("listeApplications");
   const message = $("messageApplications");
+
   if (!liste || !message) return;
 
   liste.innerHTML = "";
@@ -645,12 +728,14 @@ async function chargerApplications() {
         .maybeSingle();
 
     if (profilError) throw profilError;
-    if (!profil || profil.super_admin !== true)
+
+    if (!profil || profil.super_admin !== true) {
       throw new Error("Accès administrateur refusé.");
+    }
 
     const { data, error } = await supabaseAdmin
       .from("app_autorisations")
-      .select("application,user_id,actif")
+      .select("application,actif")
       .order("application");
 
     if (error) throw error;
@@ -658,39 +743,42 @@ async function chargerApplications() {
     const applications = {};
 
     (data || []).forEach(droit => {
-      const nom = droit.application;
-      if (!nom) return;
+      const nom = droit.application || "Sans nom";
 
       if (!applications[nom]) {
         applications[nom] = {
-          utilisateurs: new Set(),
-          actifs: 0
+          actifs: 0,
+          inactifs: 0
         };
       }
 
-      applications[nom].utilisateurs.add(droit.user_id);
-
       if (droit.actif === true) {
         applications[nom].actifs++;
+      } else {
+        applications[nom].inactifs++;
       }
     });
 
     const noms = Object.keys(applications).sort();
 
     if (noms.length === 0) {
-      message.textContent = "Aucune application trouvée.";
+      message.textContent = "Aucune application enregistrée.";
+      message.className = "message info";
       return;
     }
 
     liste.innerHTML = noms.map(nom => {
       const app = applications[nom];
+      const total = app.actifs + app.inactifs;
 
       return `
         <tr>
           <td><strong>${echapperHTML(nom)}</strong></td>
-          <td>${app.utilisateurs.size}</td>
           <td>${app.actifs}</td>
-        </tr>`;
+          <td>${app.inactifs}</td>
+          <td>${total}</td>
+        </tr>
+      `;
     }).join("");
 
     message.textContent =
@@ -702,6 +790,269 @@ async function chargerApplications() {
     message.className = "message erreur";
   }
 }
+
+
+async function chargerStatistiques() {
+  const message = $("messageStatistiques");
+  if (!message) return;
+
+  message.textContent = "Calcul des statistiques…";
+  message.className = "message info";
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseAdmin.auth.getSession();
+
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) throw new Error("Session absente.");
+
+    const { data: profil, error: profilError } =
+      await supabaseAdmin.from("app_utilisateurs")
+        .select("super_admin")
+        .eq("user_id", sessionData.session.user.id)
+        .maybeSingle();
+
+    if (profilError) throw profilError;
+    if (!profil || profil.super_admin !== true)
+      throw new Error("Accès administrateur refusé.");
+
+    const { data: droits, error } = await supabaseAdmin
+      .from("app_autorisations")
+      .select("user_id,application,actif");
+
+    if (error) throw error;
+
+    const { data: utilisateurs, error: erreurUsers } =
+      await supabaseAdmin.from("app_utilisateurs")
+        .select("user_id");
+
+    if (erreurUsers) throw erreurUsers;
+
+    const apps = {};
+
+    (droits || []).forEach(d => {
+      const nom = d.application || "Sans nom";
+      if (!apps[nom]) apps[nom] = { actifs: 0, inactifs: 0 };
+
+      if (d.actif === true) apps[nom].actifs++;
+      else apps[nom].inactifs++;
+    });
+
+    const actifs = (droits || []).filter(d => d.actif === true).length;
+    const inactifs = (droits || []).length - actifs;
+
+    $("statApplications").textContent = Object.keys(apps).length;
+    $("statUtilisateurs").textContent = (utilisateurs || []).length;
+    $("statActifs").textContent = actifs;
+    $("statInactifs").textContent = inactifs;
+
+    $("detailStatistiques").innerHTML =
+      Object.keys(apps).sort().map(nom => `
+        <tr>
+          <td><strong>${echapperHTML(nom)}</strong></td>
+          <td>${apps[nom].actifs}</td>
+          <td>${apps[nom].inactifs}</td>
+        </tr>
+      `).join("");
+
+    message.textContent = "Statistiques actualisées.";
+    message.className = "message succes";
+
+  } catch (error) {
+    message.textContent = "Erreur : " + error.message;
+    message.className = "message erreur";
+  }
+}
+// Compteur des demandes en attente sur le tableau de bord
+async function chargerCompteurDemandes() {
+  const compteur = $("compteur-demandes");
+
+  if (!compteur) return;
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseAdmin.auth.getSession();
+
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) return;
+
+    const { data: profil, error: profilError } =
+      await supabaseAdmin.from("app_utilisateurs")
+        .select("super_admin")
+        .eq("user_id", sessionData.session.user.id)
+        .maybeSingle();
+
+    if (profilError) throw profilError;
+    if (!profil || profil.super_admin !== true) return;
+
+    const { count, error } = await supabaseAdmin
+      .from("app_demandes_acces")
+      .select("id", { count: "exact", head: true })
+      .eq("statut", "En attente");
+
+    if (error) throw error;
+
+    const nombre = count || 0;
+
+    compteur.textContent = nombre;
+    compteur.style.display = nombre > 0 ? "inline-block" : "none";
+
+  } catch (error) {
+    console.error("Erreur compteur demandes :", error);
+  }
+}
+
+async function chargerDemandes() {
+  const liste = $("listeDemandes");
+  const message = $("messageDemandes");
+
+  if (!liste || !message) return;
+
+  liste.innerHTML = "";
+  message.textContent = "Chargement des demandes…";
+  message.className = "message info";
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseAdmin.auth.getSession();
+
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) throw new Error("Session absente.");
+
+    const { data: profil, error: profilError } =
+      await supabaseAdmin.from("app_utilisateurs")
+        .select("super_admin")
+        .eq("user_id", sessionData.session.user.id)
+        .maybeSingle();
+
+    if (profilError) throw profilError;
+    if (!profil || profil.super_admin !== true)
+      throw new Error("Accès administrateur refusé.");
+
+    const { data, error } = await supabaseAdmin
+      .from("app_demandes_acces")
+      .select("id,email,application,message,statut,created_at")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    window.demandesAdmin = data || [];
+// Mise à jour du compteur des demandes en attente
+const nbEnAttente = window.demandesAdmin.filter(
+  demande => demande.statut === "En attente"
+).length;
+
+const compteur = $("compteur-demandes");
+
+if (compteur) {
+  compteur.textContent = nbEnAttente;
+  compteur.style.display = nbEnAttente > 0 ? "inline-block" : "none";
+}
+    if (window.demandesAdmin.length === 0) {
+      message.textContent = "Aucune demande enregistrée.";
+      message.className = "message info";
+      return;
+    }
+
+    liste.innerHTML = window.demandesAdmin.map((demande, index) => {
+      const date = demande.created_at
+        ? new Date(demande.created_at).toLocaleDateString("fr-FR")
+        : "";
+
+      const enAttente = demande.statut === "En attente";
+
+      return `
+        <tr>
+          <td>${echapperHTML(demande.email)}</td>
+          <td>${echapperHTML(demande.application)}</td>
+          <td>${echapperHTML(demande.message || "")}</td>
+          <td>${date}</td>
+          <td>${echapperHTML(demande.statut)}</td>
+          <td>
+            ${enAttente ? `
+              <button class="principal"
+                onclick="traiterDemande(${index}, 'Acceptée')">
+                Accepter
+              </button>
+              <button class="danger"
+                onclick="traiterDemande(${index}, 'Refusée')">
+                Refuser
+              </button>
+            ` : "—"}
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    message.textContent =
+      window.demandesAdmin.length + " demande(s) trouvée(s).";
+    message.className = "message succes";
+
+  } catch (error) {
+    message.textContent = "Erreur : " + error.message;
+    message.className = "message erreur";
+  }
+}
+
+
+async function traiterDemande(index, nouveauStatut) {
+  const demande = window.demandesAdmin?.[index];
+
+  if (!demande) {
+    alert("Demande introuvable.");
+    return;
+  }
+
+  if (!["Acceptée", "Refusée"].includes(nouveauStatut)) {
+    alert("Statut non autorisé.");
+    return;
+  }
+
+  if (!confirm(
+    "Confirmer le statut « " + nouveauStatut +
+    " » pour " + demande.email + " ?"
+  )) return;
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseAdmin.auth.getSession();
+
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) throw new Error("Session absente.");
+
+    const { data: profil, error: profilError } =
+      await supabaseAdmin.from("app_utilisateurs")
+        .select("super_admin")
+        .eq("user_id", sessionData.session.user.id)
+        .maybeSingle();
+
+    if (profilError) throw profilError;
+    if (!profil || profil.super_admin !== true) {
+      throw new Error("Accès administrateur refusé.");
+    }
+
+    const fonctionSQL = nouveauStatut === "Acceptée"
+      ? "accepter_demande_acces"
+      : "refuser_demande_acces";
+
+    const { data, error } = await supabaseAdmin.rpc(
+      fonctionSQL,
+      { p_demande_id: demande.id }
+    );
+
+    if (error) throw error;
+    if (!data || data.success !== true) {
+      throw new Error(data?.message || "Traitement impossible.");
+    }
+
+    alert(data.message || "Demande traitée.");
+    await chargerDemandes();
+
+  } catch (error) {
+    alert("Erreur : " + error.message);
+  }
+}
+
 
 async function modifierAutorisationDepuisListe(index) {
   const droit = window.autorisationsAdmin?.[index];
@@ -783,7 +1134,50 @@ function echapperHTML(valeur) {
 function retourDashboard() {
   $("zoneRubrique").style.display = "none";
   $("dashboard").style.display = "block";
+
+  chargerCompteurDemandes();
 }
+
+
+async function testerTelegram() {
+  const champ = $("messageTelegram");
+  const statut = $("messageTelegramStatut");
+
+  const message = champ.value.trim();
+
+  if (!message) {
+    statut.textContent = "Écris un message avant l'envoi.";
+    statut.className = "message erreur";
+    return;
+  }
+
+  statut.textContent = "Envoi en cours...";
+  statut.className = "message info";
+
+  try {
+    const { data, error } = await supabaseAdmin.functions.invoke(
+      "admin-telegram",
+      {
+        body: { message }
+      }
+    );
+
+    if (error) throw error;
+    if (!data || !data.success) {
+      throw new Error(data?.error || "Échec de l'envoi.");
+    }
+
+    statut.textContent = "Message envoyé sur Telegram.";
+    statut.className = "message succes";
+
+  } catch (error) {
+    console.error("Erreur Telegram :", error);
+    statut.textContent =
+      "Échec de l'envoi : " + (error.message || "Erreur inconnue");
+    statut.className = "message erreur";
+  }
+}
+
 
 /* DECONNEXION */
 async function deconnexion() {
@@ -815,7 +1209,7 @@ async function initialiser() {
     $("connexion").style.display = "none";
     $("dashboard").style.display = "block";
     $("emailConnecte").textContent = data.session.user.email;
-
+  await chargerCompteurDemandes();
   } catch(error) {
     await supabaseAdmin.auth.signOut();
     afficherConnexion("Erreur de vérification : " + error.message);
@@ -833,6 +1227,7 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./admin-auth.js"></script>
 </body>
 </html>

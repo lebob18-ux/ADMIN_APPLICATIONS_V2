@@ -158,7 +158,7 @@ th {background:#f6f5fb}
 
 <header>
   <h1>ADMIN APPLICATIONS</h1>
-  <p>Centre de gestion des applications - TEST v3</p>
+  <p>Centre de gestion des applications - TEST v4</p>
 </header>
 
 <main>
@@ -382,6 +382,8 @@ function ouvrirRubrique(rubrique) {
               <th>Nom</th>
               <th>Prénom</th>
               <th>Super-admin</th>
+			  <th>Accès BPU</th>
+              <th>Accès PRIX</th>
             </tr>
           </thead>
           <tbody id="listeUtilisateurs"></tbody>
@@ -541,6 +543,62 @@ function ouvrirRubrique(rubrique) {
 }
 
 
+async function modifierDroitAppBob(index, colonne, actif) {
+  const utilisateur = window.utilisateursAdmin?.[index];
+
+  if (!utilisateur) {
+    alert("Utilisateur introuvable.");
+    return;
+  }
+
+  if (!["bpu", "prix"].includes(colonne)) {
+    alert("Droit non autorisé.");
+    return;
+  }
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await supabaseAdmin.auth.getSession();
+
+    if (sessionError) throw sessionError;
+    if (!sessionData.session) throw new Error("Session absente.");
+
+    const { data: profil, error: profilError } =
+      await supabaseAdmin
+        .from("app_utilisateurs")
+        .select("super_admin")
+        .eq("user_id", sessionData.session.user.id)
+        .maybeSingle();
+
+    if (profilError) throw profilError;
+    if (!profil || profil.super_admin !== true) {
+      throw new Error("Accès administrateur refusé.");
+    }
+
+    const { data, error } = await supabaseAdmin
+      .from("app_bob")
+      .update({ [colonne]: actif })
+      .ilike("email", utilisateur.email.trim())
+      .select("email");
+
+    if (error) throw error;
+
+    if (!data || data.length === 0) {
+      throw new Error("Aucune ligne modifiée dans app_bob.");
+    }
+
+    alert(
+      "Droit " + colonne.toUpperCase() +
+      (actif ? " activé." : " désactivé.")
+    );
+
+  } catch (error) {
+    alert("Erreur : " + error.message);
+    await chargerUtilisateurs();
+  }
+}
+
+
 async function chargerUtilisateurs() {
   const liste = $("listeUtilisateurs");
   const message = $("messageUtilisateurs");
@@ -556,7 +614,6 @@ async function chargerUtilisateurs() {
       await supabaseAdmin.auth.getSession();
 
     if (sessionError) throw sessionError;
-
     if (!sessionData.session) {
       throw new Error("Session absente. Reconnecte-toi.");
     }
@@ -569,7 +626,6 @@ async function chargerUtilisateurs() {
         .maybeSingle();
 
     if (profilError) throw profilError;
-
     if (!profil || profil.super_admin !== true) {
       throw new Error("Accès administrateur refusé.");
     }
@@ -586,18 +642,51 @@ async function chargerUtilisateurs() {
       return;
     }
 
-    liste.innerHTML = data.map(utilisateur => `
-      <tr>
-        <td>${echapperHTML(utilisateur.email || "")}</td>
-        <td>${echapperHTML(utilisateur.nom || "")}</td>
-        <td>${echapperHTML(utilisateur.prenom || "")}</td>
-        <td>
-          ${utilisateur.super_admin
-            ? '<strong style="color:#168653">Oui</strong>'
-            : "Non"}
-        </td>
-      </tr>
-    `).join("");
+    const { data: droitsBPU, error: erreurBPU } =
+      await supabaseAdmin
+        .from("app_bob")
+        .select("email,bpu,prix");
+
+    if (erreurBPU) throw erreurBPU;
+
+    const droitsParEmail = {};
+
+    (droitsBPU || []).forEach(droit => {
+      droitsParEmail[(droit.email || "").trim().toLowerCase()] = droit;
+    });
+
+    window.utilisateursAdmin = data;
+
+    liste.innerHTML = data.map((utilisateur, index) => {
+      const droits = droitsParEmail[
+        (utilisateur.email || "").trim().toLowerCase()
+      ];
+
+      return `
+        <tr>
+          <td>${echapperHTML(utilisateur.email || "")}</td>
+          <td>${echapperHTML(utilisateur.nom || "")}</td>
+          <td>${echapperHTML(utilisateur.prenom || "")}</td>
+          <td>
+            ${utilisateur.super_admin
+              ? '<strong style="color:#168653">Oui</strong>'
+              : "Non"}
+          </td>
+          <td>
+            <input type="checkbox"
+              ${droits?.bpu === true ? "checked" : ""}
+              ${!droits ? "disabled" : ""}
+              onchange="modifierDroitAppBob(${index}, 'bpu', this.checked)">
+          </td>
+          <td>
+            <input type="checkbox"
+              ${droits?.prix === true ? "checked" : ""}
+              ${!droits ? "disabled" : ""}
+              onchange="modifierDroitAppBob(${index}, 'prix', this.checked)">
+          </td>
+        </tr>
+      `;
+    }).join("");
 
     message.textContent = data.length +
       " utilisateur(s) trouvé(s).";
